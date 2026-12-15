@@ -572,11 +572,11 @@ def test_update_contact_events_filters_by_family_and_flattens(patch_requests):
     ops = list(connector.update(cfg, {}))
 
     assert seen_bodies[0] == {
-        "limit": connector.PAGE_LIMIT,
+        "limit": connector.CONTACT_EVENTS_PAGE_LIMIT,
         "parentTypes": ["WORKFLOW"],
         "occurredAt": {"start": "2025-01-01T00:00:00Z"},
     }
-    assert seen_bodies[1] == {"limit": connector.PAGE_LIMIT, "cursor": "wf-1"}
+    assert seen_bodies[1] == {"limit": connector.CONTACT_EVENTS_PAGE_LIMIT, "cursor": "wf-1"}
 
     rows = [o for o in ops if o[0] == "upsert"]
     assert [o[1] for o in rows] == ["workflow_events"]

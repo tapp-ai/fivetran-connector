@@ -244,7 +244,8 @@ Each table keeps its own **opaque cursor** in connector `state`, keyed by table
 connector never interprets the cursor; it stores whatever the API last returned
 and sends it back.
 
-Every request posts `{"limit": 1000, "cursor": <saved cursor>}`. The email
+Every request posts `{"limit": 1000, "cursor": <saved cursor>}`, except the
+contact event tables, which ask for `5000` rows a page. The email
 tables send `{"types": [<EMAIL_* type>]}` on their first request, then only the
 cursor. `custom_events` is a windowed export: its very
 first request sends `{"occurredAt": {"start": <custom_events_start>}}` instead

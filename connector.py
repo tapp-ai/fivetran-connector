@@ -81,6 +81,11 @@ from fivetran_connector_sdk import Operations as op
 # Page size requested from the API. The server applies its own hard cap.
 PAGE_LIMIT = 1000
 
+# Page size for the contact event family tables, the export's maximum. Each
+# page's query reads the business's whole event history whatever its size, so
+# larger pages cut the cost per row.
+CONTACT_EVENTS_PAGE_LIMIT = 5000
+
 # HTTP retry policy for transient failures (network errors / 5xx / 429).
 MAX_RETRIES = 4
 BACKOFF_BASE_SECONDS = 2
@@ -600,6 +605,7 @@ def update(configuration: dict, state: dict) -> Iterable[Any]:
                 "parentTypes": [parent_type],
                 "occurredAt": {"start": _resolve_contact_events_start(configuration)},
             },
+            page_limit=CONTACT_EVENTS_PAGE_LIMIT,
         )
 
     # Touchpoints ------------------------------------------------------------
@@ -640,11 +646,13 @@ def _sync_stream(
     first_page_extra: dict[str, Any] | None = None,
     deleted_key: str | None = None,
     truncate_new_walk: bool = False,
+    page_limit: int = PAGE_LIMIT,
 ) -> Iterable[Any]:
     """Page one table to exhaustion, upserting rows and checkpointing cursors.
 
     ``body_extra`` is sent on every request; ``first_page_extra`` only when no
     cursor exists yet (for endpoints whose cursor carries the initial range).
+    ``page_limit`` is the page size requested.
 
     ``deleted_key`` names the flag that marks a deleted row, which is deleted
     instead of upserted. Rows apply in page order, since the API lists an id's
@@ -668,7 +676,7 @@ def _sync_stream(
     restarted = False
 
     while True:
-        body: dict[str, Any] = {"limit": PAGE_LIMIT, **body_extra}
+        body: dict[str, Any] = {"limit": page_limit, **body_extra}
         if cursor:
             body["cursor"] = cursor
         elif first_page_extra:
